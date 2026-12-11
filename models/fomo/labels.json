@@ -1,0 +1,22 @@
+{
+  "food_ids": [
+    "rice_egg",
+    "fried_chicken",
+    "noodles",
+    "apple",
+    "milk",
+    "pizza",
+    "orange_juice",
+    "banana",
+    "sushi",
+    "chocolate_cake"
+  ],
+  "background_channel": 0,
+  "input_width": 96,
+  "input_height": 96,
+  "input_channels": "RGB",
+  "normalization": "RGB / 255",
+  "output_layout": "NHWC",
+  "output_mode": "softmax_probabilities",
+  "synthetic_calibration_only": true
+}

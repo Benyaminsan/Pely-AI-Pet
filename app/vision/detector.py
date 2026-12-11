@@ -3,14 +3,13 @@ Food Card Detector with Asynchronous Inference.
 Uses a 3-stage pipeline:
   1. ORB Template Matching (within phone screen ROI)
   2. Screen-Bounded Color Signature Analysis
-  3. YOLO Model Inference (fallback)
+  3. No learned-model fallback in the desktop prototype.
 
 All detection is gated behind a white phone screen finder
 to completely eliminate false positives on faces, clothes, and walls.
 """
 from dataclasses import dataclass
 import logging
-from pathlib import Path
 import threading
 import time
 from typing import Dict, List, Optional, Tuple
@@ -32,18 +31,14 @@ class DetectionResult:
 class FoodDetector:
     def __init__(
         self,
-        model_path: str,
         catalog_foods: Dict[str, str],  # id -> display name mapping
         confidence_threshold: float = 0.70,
         enable_async: bool = True,
     ):
-        self.model_path = Path(model_path)
         self.catalog_foods = catalog_foods
         self.confidence_threshold = confidence_threshold
         self.enable_async = enable_async
 
-        self.model = None
-        self.is_loaded = False
         self.latest_result = DetectionResult()
 
         # Simulated injection for testing/keyboard shortcuts
@@ -87,7 +82,8 @@ class FoodDetector:
             ],
         }
 
-        self._try_load_model()
+        self.model = None
+        self.is_loaded = False
 
     def _load_card_templates(self):
         """Pre-load card template images and compute ORB descriptors for matching."""
@@ -118,23 +114,6 @@ class FoodDetector:
                 logger.debug(f"Card template not found: {card_path}")
 
         logger.info(f"ORB templates loaded: {len(self._templates)}/{len(food_ids)}")
-
-    def _try_load_model(self):
-        if self.model_path.exists():
-            try:
-                from ultralytics import YOLO
-                logger.info(f"Loading YOLO model from {self.model_path}...")
-                self.model = YOLO(str(self.model_path))
-                self.is_loaded = True
-                logger.info("YOLO model loaded successfully.")
-            except Exception as e:
-                logger.warning(f"Could not initialize YOLO model: {e}")
-                self.model = None
-                self.is_loaded = False
-        else:
-            logger.info(f"YOLO model weights not found at {self.model_path}. Running with fallback detection.")
-            self.model = None
-            self.is_loaded = False
 
     def start(self):
         """Starts asynchronous inference worker thread."""
@@ -224,44 +203,7 @@ class FoodDetector:
             if color_result and color_result.confidence >= 0.72:
                 return color_result
 
-        # 3. Stage 3: YOLO Model Inference (full-frame fallback)
-        if self.is_loaded and self.model is not None:
-            try:
-                results = self.model.predict(
-                    frame,
-                    conf=max(0.40, self.confidence_threshold - 0.20),
-                    verbose=False,
-                )
-                if results and len(results) > 0:
-                    r = results[0]
-                    if len(r.boxes) > 0:
-                        best_box = None
-                        best_conf = 0.0
-                        best_cls = -1
-                        for box in r.boxes:
-                            conf = float(box.conf[0])
-                            if conf > best_conf:
-                                best_conf = conf
-                                best_cls = int(box.cls[0])
-                                xyxy = box.xyxy[0].cpu().numpy().astype(int)
-                                best_box = (int(xyxy[0]), int(xyxy[1]), int(xyxy[2]), int(xyxy[3]))
-
-                        if best_cls >= 0 and best_cls in r.names:
-                            class_name = r.names[best_cls].lower()
-                            food_id = class_name
-                            food_name = self.catalog_foods.get(food_id, class_name.title())
-                            elapsed = (time.perf_counter() - start_t) * 1000.0
-                            return DetectionResult(
-                                food_id=food_id,
-                                food_name=food_name,
-                                confidence=best_conf,
-                                box=best_box,
-                                inference_time_ms=elapsed,
-                            )
-            except Exception as err:
-                logger.debug(f"YOLO inference error: {err}")
-
-        # Fallback: No valid food card in view
+        # No classifier fallback: the ESP-IDF firmware uses the FOMO/ESP-DL model.
         elapsed = (time.perf_counter() - start_t) * 1000.0
         return DetectionResult(
             food_id=None,

@@ -13,8 +13,8 @@ Pipeline:
 5. Dekode heatmap FOMO, gabungkan sel tetangga dengan kelas sama, lalu kembalikan
    hingga delapan deteksi terkuat dalam koordinat frame asal.
 
-ORB, pencarian layar putih, YOLO, dan simulasi keyboard dari prototipe Python
-digantikan oleh FOMO. Model perlu dilatih dengan kelas background dan contoh
+ORB, pencarian layar putih, dan simulasi keyboard hanya ada di preview Python;
+firmware menggunakan FOMO. Model perlu dilatih dengan kelas background dan contoh
 negatif yang sesuai; hasil ini tidak mewarisi pembatas layar putih milik Python.
 Temporal confirmation dari [stabilizer.py](../../app/vision/stabilizer.py) masih
 menjadi tahap aplikasi sebelum hasil diteruskan ke pet logic.

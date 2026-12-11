@@ -116,6 +116,7 @@ inline VisionAiConfig vision_config(const FoodCatalog& catalog) {
     VisionAiConfig config;
     config.labels = catalog.labels(); config.label_count = catalog.label_count();
     config.background_channel = CONFIG_PELY_FOMO_BACKGROUND_CHANNEL;
+    config.minimum_cluster_cells = 2; // Reject isolated synthetic/noise activations.
     config.input_width = CONFIG_PELY_FOMO_INPUT_WIDTH; config.input_height = CONFIG_PELY_FOMO_INPUT_HEIGHT;
     config.confidence_threshold = CONFIG_PELY_CONFIDENCE_PERCENT / 100.0F;
     config.event_loop = nullptr; // task_vision_ai publishes timestamped, compact input events itself.

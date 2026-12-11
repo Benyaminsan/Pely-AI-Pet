@@ -54,7 +54,7 @@ def run():
         blink_max_interval=config.blink_max_interval,
     )
 
-    # 3. Initialize Vision Pipeline (Webcam + YOLO/ORB + Stabilizer)
+    # 3. Initialize desktop vision preview (OpenCV templates/colors + stabilizer)
     camera = CameraManager(
         camera_index=config.camera_index,
         width=config.camera_width,
@@ -64,7 +64,6 @@ def run():
 
     food_catalog_dict = {f.id: f.name for f in food_manager.get_all_foods()}
     detector = FoodDetector(
-        model_path=config.model_path,
         catalog_foods=food_catalog_dict,
         confidence_threshold=config.confidence_threshold,
         enable_async=True,

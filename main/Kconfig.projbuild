@@ -76,7 +76,7 @@ endmenu
 menu "FOMO model metadata"
 config PELY_FOMO_LABEL_IDS
     string "Food IDs in model channel order, excluding background (CSV)"
-    default ""
+    default "rice_egg,fried_chicken,noodles,apple,milk,pizza,orange_juice,banana,sushi,chocolate_cake"
     help
         Enter the actual exported class order, e.g. apple,milk,rice_egg.
         IDs must exist in data/food_catalog.json. Leave empty to disable
@@ -96,7 +96,7 @@ config PELY_FOMO_INPUT_HEIGHT
 config PELY_CONFIDENCE_PERCENT
     int "Detection confidence threshold (%)"
     range 1 100
-    default 70
+    default 30
 config PELY_CONFIRM_FRAMES
     int "Consecutive frames to confirm a card"
     range 1 30

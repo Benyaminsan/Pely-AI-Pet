@@ -1,0 +1,6 @@
+# Optional desktop training/export tools; use Python 3.11 or 3.12.
+# ESP-PPQ currently has no compatible published build for the project's Python 3.13.
+torch>=2.1
+torchvision>=0.16
+onnx>=1.18,<1.20
+esp-ppq

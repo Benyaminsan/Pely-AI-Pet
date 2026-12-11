@@ -4,14 +4,12 @@ Loads environment variables with fallback defaults.
 """
 from dataclasses import dataclass, field
 import os
-from pathlib import Path
 from dotenv import load_dotenv
 
 # Base paths
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 CATALOG_PATH = DATA_DIR / "food_catalog.json"
-MODELS_DIR = ROOT_DIR / "models"
 LOGS_DIR = ROOT_DIR / "logs"
 
 # Ensure logs directory exists
@@ -60,13 +58,6 @@ class AppConfig:
     camera_height: int = field(
         default_factory=lambda: _get_int("CAMERA_HEIGHT", 480)
     )
-    model_path: str = field(
-        default_factory=lambda: os.getenv("MODEL_PATH", str(MODELS_DIR / "best.pt"))
-    )
-    fallback_to_mock_if_no_model: bool = field(
-        default_factory=lambda: _get_bool("FALLBACK_TO_MOCK_IF_NO_MODEL", True)
-    )
-
     # Behavior & Pet Timing
     response_cooldown_seconds: float = field(
         default_factory=lambda: _get_float("RESPONSE_COOLDOWN_SECONDS", 3.0)

@@ -1,0 +1,45 @@
+{
+  "architecture": "FOMO-Tiny-stride8",
+  "labels": [
+    "rice_egg",
+    "fried_chicken",
+    "noodles",
+    "apple",
+    "milk",
+    "pizza",
+    "orange_juice",
+    "banana",
+    "sushi",
+    "chocolate_cake"
+  ],
+  "background_channel": 0,
+  "input": [
+    1,
+    96,
+    96,
+    3
+  ],
+  "output": [
+    1,
+    12,
+    12,
+    11
+  ],
+  "normalization": "RGB / 255",
+  "synthetic_only": true,
+  "epochs": 20,
+  "samples_per_class": 100,
+  "seed": 1234,
+  "note": "Cell accuracy on generated scenes is not a real-camera accuracy estimate.",
+  "deployment_validation": {
+    "synthetic_only": true,
+    "confidence_threshold": 0.3,
+    "card_detection_recall": 0.7089,
+    "card_cell_recall": 0.0772,
+    "empty_frame_false_positive_rate": 0.0645,
+    "min_2_cells_card_detection_recall": 0.6076,
+    "min_2_cells_empty_frame_false_positive_rate": 0.0323,
+    "validation_cards": 79,
+    "validation_empty_frames": 31
+  }
+}

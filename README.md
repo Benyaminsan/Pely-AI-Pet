@@ -7,6 +7,14 @@ See the [ESP-IDF setup and task architecture](main/README.md) for GPIO/model con
 FreeRTOS task placement, offline storage, and firmware build instructions. The sections below
 describe the original laptop Python prototype.
 
+## ESP32-S3 migration status
+
+Firmware vision uses a FOMO heatmap model through ESP-DL; it does not load
+object-detection framework weights. Train/export using the generated card artwork with `scripts/train_model.py`
+and `scripts/quantize_fomo.py`. OV5640, WS2812, and touch GPIOs still need values
+from the actual board wiring. The MP3 cache remains Python prototype data until a
+firmware decoder/output driver and audio hardware configuration are added.
+
 ---
 test 
 
@@ -20,7 +28,7 @@ test
    - Priority queue: temporary events (`CORRECT_FOOD`, `WRONG_FOOD`, `FOOD_DETECTED`) override persistent states and return seamlessly.
 2. **Vision & Food Card Recognition**:
    - OpenCV threaded frame capture with horizontal mirror for natural interaction.
-   - Ultralytics YOLO model support (`yolo11n.pt` / `yolov8n.pt`).
+   - OpenCV template/color fallback for desktop preview; no learned detector.
    - Temporal detection stabilization: requires 5 consecutive frames above 70% confidence to confirm a food card.
    - Safe offline fallback with simulation support.
 3. **Pet Emotional State Machine**:
@@ -44,7 +52,7 @@ Pely/
 │   │
 │   ├── vision/
 │   │   ├── camera.py             # Threaded webcam capture & offline test pattern
-│   │   ├── detector.py           # YOLO inference worker & simulation injector
+│   │   ├── detector.py           # OpenCV template/color detector
 │   │   └── stabilizer.py         # Consecutive frame temporal confirmation
 │   │
 │   ├── pet/
@@ -67,17 +75,18 @@ Pely/
 │       └── dashboard.py          # Unified composite UI layout
 │
 ├── data/
-│   ├── food_catalog.json         # 5 target classes (rice_egg, fried_chicken, noodles, apple, milk)
+│   ├── food_catalog.json         # 10 food-card classes
 │   ├── sample_cards/             # Phone-ready graphical cards (PNG)
 │   └── foods/                    # Training dataset images
 │
 ├── models/
-│   └── README.md                 # Model weights directory (best.pt)
+│   └── README.md                 # FOMO training and ESP-DL export artifacts
 │
 ├── scripts/
 │   ├── generate_sample_cards.py  # Generates phone cards & synthetic dataset
 │   ├── capture_dataset.py        # Live webcam dataset collection utility
-│   ├── train_model.py            # YOLO fine-tuning script
+│   ├── train_model.py            # FOMO heatmap training script
+│   ├── quantize_fomo.py          # ESP-DL INT8 conversion and header generation
 │   └── test_camera.py            # Quick webcam diagnostic script
 │
 ├── tests/                        # Automated unit test suite
@@ -100,12 +109,13 @@ Generate high-resolution graphical food cards ready to be opened on your smartph
 ```powershell
 python scripts/generate_sample_cards.py
 ```
-This generates 5 PNG cards in `data/sample_cards/`:
+This generates 10 PNG cards in `data/sample_cards/`:
 - `rice_egg.png` (Rice & Egg)
 - `fried_chicken.png` (Fried Chicken)
 - `noodles.png` (Noodles)
 - `apple.png` (Apple)
 - `milk.png` (Milk)
+- `pizza.png`, `orange_juice.png`, `banana.png`, `sushi.png`, `chocolate_cake.png`
 
 Transfer or open any of these images on your smartphone!
 
@@ -182,27 +192,21 @@ While the application is running, you can test it either with your **smartphone 
 
 ---
 
-## 📸 Dataset Collection & YOLO Training
+## FOMO training and ESP-DL export
 
-### 1. Collect Custom Webcam Dataset
-To train a model on custom cards or printed media:
-```powershell
-# Capture 30-50 photos per food class:
-python scripts/capture_dataset.py --food rice_egg
-python scripts/capture_dataset.py --food fried_chicken
-python scripts/capture_dataset.py --food noodles
-python scripts/capture_dataset.py --food apple
-python scripts/capture_dataset.py --food milk
-```
-- Hold the card within the green guide frame.
-- Press **[SPACE]** to capture an image.
-- Press **[Q]** when done.
+Use the exact generated card artwork in `data/sample_cards/` to create synthetic
+camera-like scenes and train a FOMO heatmap model. For training/export tools, use
+Python 3.11 or 3.12 (ESP-PPQ does not install in the current Python 3.13 env):
 
-### 2. Fine-tune the YOLO Model
 ```powershell
-python scripts/train_model.py --epochs 20 --model yolo11n.pt
+pip install -r requirements-fomo.txt
+python scripts/train_model.py --epochs 30 --samples-per-class 300
+python scripts/quantize_fomo.py
 ```
-Trained weights will automatically be saved to `models/best.pt` and used by the prototype on subsequent launches.
+
+The final command writes `assets/model/fomo_model.h`, containing the ESP-DL INT8
+container used by firmware. Synthetic data brings up the software pipeline; real
+OV5640 captures are still needed to assess recognition accuracy.
 
 ---
 
